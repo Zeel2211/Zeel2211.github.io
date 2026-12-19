@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zeel's orbit portfolio</title>
+<meta name="claude:search" content="Personal developer portfolio for Zeel, a full-stack and backend developer and AI/ML engineering student. A dark page with an interactive Three.js scene where four projects orbit a wireframe core, followed by skills, project details and contact links. Also known as a 3D developer portfolio or personal website.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: text left, interactive orbit scene right (stacked on phones); then about + skills, project rows, contact list. */
+:root {
+  --bg: #0b1015;
+  --surface: #111920;
+  --line: #1e2a34;
+  --fg: #d6e0e8;
+  --muted: #8396a4;
+  --accent: #6cc6ff;
+  --accent-ink: #06202f;
+  --display: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--body);
+  font-size: 16px;
+  line-height: 1.65;
+  padding-block: 0 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 920px; margin: 0 auto; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 3px; }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; line-height: 1.15; }
+
+header.top { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-block: 20px; border-bottom: 1px solid var(--line); }
+.logo { font-family: var(--mono); font-size: 14px; color: var(--fg); }
+.logo span { color: var(--accent); }
+nav { display: flex; gap: 20px; font-family: var(--mono); font-size: 13px; }
+nav a { color: var(--muted); }
+nav a:hover { color: var(--fg); text-decoration: none; }
+
+.hero { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 32px; align-items: center; padding-block: 40px 48px; }
+.eyebrow { font-family: var(--mono); font-size: 13px; color: var(--accent); letter-spacing: 0.04em; margin: 0 0 16px; }
+h1 { font-size: clamp(2.4rem, 6vw, 3.6rem); font-weight: 700; letter-spacing: -0.02em; }
+.lead { color: var(--muted); font-size: 1.05rem; max-width: 44ch; margin: 20px 0 28px; }
+.cta { display: flex; flex-wrap: wrap; gap: 12px; }
+.btn { font-family: var(--mono); font-size: 13px; padding: 10px 16px; border-radius: 6px; border: 1px solid var(--line); color: var(--fg); background: transparent; cursor: pointer; }
+.btn:hover { border-color: var(--accent); text-decoration: none; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 500; }
+.btn.primary:hover { filter: brightness(1.08); }
+
+.stage-box { min-width: 0; }
+.stage { position: relative; height: 440px; border: 1px solid var(--line); border-radius: 12px; background: radial-gradient(ellipse at 50% 50%, #12202b 0%, var(--surface) 55%, var(--bg) 100%); overflow: hidden; touch-action: pan-y; }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.node-label { position: absolute; left: 0; top: 0; font-family: var(--mono); font-size: 12px; line-height: 1; padding: 6px 9px; border-radius: 4px; border: 1px solid var(--line); background: rgba(11, 16, 21, 0.78); color: var(--fg); cursor: pointer; white-space: nowrap; will-change: transform; }
+.node-label:hover, .node-label.on { border-color: var(--accent); color: var(--accent); }
+.stage-note { font-family: var(--mono); font-size: 12px; color: var(--muted); margin: 10px 2px 0; }
+.fallback { display: none; position: absolute; inset: 0; padding: 20px; font-family: var(--mono); font-size: 13px; line-height: 1.7; overflow: auto; }
+.fallback p { margin: 0 0 8px; color: var(--muted); }
+.fallback .cmd { color: var(--fg); margin: 0; }
+.fallback .cmd::before { content: "$ "; color: var(--accent); }
+.stage.no-gl canvas, .stage.no-gl .node-label { display: none; }
+.stage.no-gl .fallback { display: block; }
+
+section { padding-block: 48px; border-top: 1px solid var(--line); }
+.sec-label { font-family: var(--mono); font-size: 13px; color: var(--accent); margin: 0 0 8px; }
+h2 { font-size: clamp(1.5rem, 3.5vw, 2rem); margin-bottom: 28px; letter-spacing: -0.01em; }
+.about p { max-width: 62ch; margin: 0 0 16px; }
+.about p.muted { color: var(--muted); }
+
+.skills { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin-top: 32px; }
+.skill-group { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px 20px; min-width: 0; }
+.skill-group h3 { font-family: var(--mono); font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 12px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 0; list-style: none; }
+.chips li { font-family: var(--mono); font-size: 12.5px; padding: 3px 9px; border: 1px solid var(--line); border-radius: 4px; color: var(--fg); }
+
+.projects { display: grid; }
+.project { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 12px 32px; padding: 28px 16px; margin-inline: -16px; border-top: 1px solid var(--line); border-radius: 8px; transition: background-color 0.3s ease, box-shadow 0.3s ease; }
+.project:first-child { border-top: 0; }
+.project.on, .project.flash { background: var(--surface); box-shadow: inset 0 0 0 1px var(--accent); }
+.project h3 { font-size: 1.35rem; }
+.project .kind { font-family: var(--mono); font-size: 12.5px; color: var(--muted); margin: 6px 0 0; }
+.project p { margin: 0 0 14px; color: var(--muted); max-width: 60ch; }
+.project .chips li { font-size: 12px; color: var(--muted); }
+.project .link { display: inline-block; margin-top: 14px; font-family: var(--mono); font-size: 13px; }
+
+.contact-list { margin: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.row { display: grid; grid-template-columns: 110px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 14px 18px; border-top: 1px solid var(--line); font-family: var(--mono); font-size: 14px; }
+.row:first-child { border-top: 0; }
+.row .k { color: var(--muted); font-size: 12.5px; margin: 0; }
+.row .v { margin: 0; overflow-wrap: anywhere; }
+.copy { font-family: var(--mono); font-size: 12px; padding: 4px 10px; border-radius: 4px; border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; }
+.copy:hover { color: var(--fg); border-color: var(--accent); }
+footer { padding-top: 32px; border-top: 1px solid var(--line); font-family: var(--mono); font-size: 12.5px; color: var(--muted); }
+
+@media (max-width: 760px) {
+  .hero { grid-template-columns: minmax(0, 1fr); padding-block: 32px 40px; }
+  .stage { height: 360px; }
+  .project { grid-template-columns: minmax(0, 1fr); }
+  .row { grid-template-columns: minmax(0, 1fr) auto; }
+  .row .k { grid-column: 1 / -1; }
+  nav { gap: 14px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .project { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <a class="logo" href="#top" style="text-decoration:none">zeel<span>@</span>portfolio</a>
+    <nav aria-label="Sections">
+      <a href="#about">about</a>
+      <a href="#projects">projects</a>
+      <a href="#contact">contact</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <div class="hero">
+      <div>
+        <p class="eyebrow">Full-stack &amp; backend developer</p>
+        <h1>Hi, I'm Zeel.</h1>
+        <p class="lead">I build web apps end to end with the MERN stack and Next.js, and I'm studying AI &amp; ML engineering. I'm looking for a fresher role on a backend or full-stack team.</p>
+        <div class="cta">
+          <a class="btn primary" href="#projects">See projects</a>
+          <a class="btn" href="#contact">Get in touch</a>
+        </div>
+      </div>
+      <div class="stage-box">
+        <div class="stage" id="stage">
+          <canvas id="scene" role="img" aria-label="3D scene: four projects orbiting a wireframe core"></canvas>
+          <div class="fallback">
+            <p class="cmd">whoami</p><p>zeel, full-stack developer</p>
+            <p class="cmd">ls projects/</p><p>shopora  habit-tracker  openclip  ask-my-notes</p>
+            <p class="cmd">cat stack.txt</p><p>React · Node.js · Next.js · PostgreSQL · Prisma</p>
+          </div>
+        </div>
+        <p class="stage-note">Each orbiting dot is a project. Click a name to jump to it, or move your mouse to tilt the scene.</p>
+      </div>
+    </div>
+
+    <section id="about" class="about">
+      <p class="sec-label">about</p>
+      <h2>Backend-minded, full-stack in practice</h2>
+      <p>I'm a final-year B.E. student in AI &amp; ML at LDCE Ahmedabad, based in Surat. My main stack is MERN and Next.js, with Prisma on PostgreSQL for data.</p>
+      <p class="muted">I've worked as a full-stack intern and as a DevOps intern, so I'm comfortable taking an app from code to a running server. I'm also exploring Rust as a second backend language.</p>
+      <div class="skills">
+        <div class="skill-group"><h3>Frontend</h3><ul class="chips"><li>React</li><li>Next.js</li><li>JavaScript</li><li>HTML &amp; CSS</li></ul></div>
+        <div class="skill-group"><h3>Backend</h3><ul class="chips"><li>Node.js</li><li>Express</li><li>FastAPI</li><li>REST APIs</li></ul></div>
+        <div class="skill-group"><h3>Data</h3><ul class="chips"><li>PostgreSQL</li><li>Prisma</li><li>MongoDB</li></ul></div>
+        <div class="skill-group"><h3>Deploy &amp; tooling</h3><ul class="chips"><li>Docker</li><li>GitLab CI/CD</li><li>Jenkins</li><li>Nginx</li><li>AWS EC2</li><li>Terraform</li></ul></div>
+      </div>
+    </section>
+
+    <section id="projects">
+      <p class="sec-label">projects</p>
+      <h2>Things I've built</h2>
+      <div class="projects">
+        <article class="project" id="p-shopora" data-idx="0" tabindex="-1">
+          <div><h3>Shopora</h3><p class="kind">MERN e-commerce app</p></div>
+          <div>
+            <p>A full e-commerce web app built on the MERN stack, with a React storefront talking to a Node and Express API backed by MongoDB.</p>
+            <ul class="chips"><li>MongoDB</li><li>Express</li><li>React</li><li>Node.js</li></ul>
+            <a class="link" href="https://github.com/Zeel2211/shopora" target="_blank" rel="noopener">View on GitHub →</a>
+          </div>
+        </article>
+        <article class="project" id="p-habit" data-idx="1" tabindex="-1">
+          <div><h3>Habit Tracker</h3><p class="kind">Deployed on AWS EC2</p></div>
+          <div>
+            <p>A habit tracking app with a React frontend and a Node.js API on PostgreSQL, deployed to an AWS EC2 server.</p>
+            <ul class="chips"><li>React</li><li>Node.js</li><li>PostgreSQL</li><li>AWS EC2</li></ul>
+            <a class="link" href="https://gitlab.com/booklib787/habit_tracker" target="_blank" rel="noopener">View on GitLab →</a>
+          </div>
+        </article>
+        <article class="project" id="p-openclip" data-idx="2" tabindex="-1">
+          <div><h3>OpenClip</h3><p class="kind">Video clipping pipeline</p></div>
+          <div>
+            <p>A pipeline that turns long videos into short clips, with a FastAPI backend, a React interface, speech-to-text from faster-whisper and Gemini in the loop.</p>
+            <ul class="chips"><li>FastAPI</li><li>React</li><li>Gemini</li><li>faster-whisper</li></ul>
+          </div>
+        </article>
+        <article class="project" id="p-notes" data-idx="3" tabindex="-1">
+          <div><h3>Ask my notes</h3><p class="kind">Notes app with RAG</p></div>
+          <div>
+            <p>A personal notes app in Next.js where an LLM answers questions from your own notes using retrieval-augmented generation.</p>
+            <ul class="chips"><li>Next.js</li><li>LLM</li><li>RAG</li></ul>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="contact">
+      <p class="sec-label">contact</p>
+      <h2>Let's talk</h2>
+      <dl class="contact-list">
+        <div class="row"><dt class="k">github</dt><dd class="v"><a href="https://github.com/Zeel2211" target="_blank" rel="noopener">github.com/Zeel2211</a></dd><span></span></div>
+        <div class="row"><dt class="k">email</dt><dd class="v" id="email">patelzeel424@gmail.com</dd><button class="copy" type="button" id="copy-email">copy</button></div>
+        <div class="row"><dt class="k">linkedin</dt><dd class="v"><a href="https://www.linkedin.com/in/ldce-zeel-patel/" target="_blank" rel="noopener">linkedin.com/in/ldce-zeel-patel</a></dd><span></span></div>
+        <div class="row"><dt class="k">location</dt><dd class="v">Surat, Gujarat, India</dd><span></span></div>
+      </dl>
+    </section>
+  </main>
+
+  <footer>© 2026 Zeel</footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var articles = Array.prototype.slice.call(document.querySelectorAll('.project'));
+
+  /* copy email */
+  var cbtn = document.getElementById('copy-email'), em = document.getElementById('email');
+  function selectEmail() { var r = document.createRange(); r.selectNodeContents(em); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); }
+  cbtn.addEventListener('click', function () {
+    try {
+      navigator.clipboard.writeText(em.textContent.trim()).then(function () {
+        cbtn.textContent = 'copied'; setTimeout(function () { cbtn.textContent = 'copy'; }, 1500);
+      }, selectEmail);
+    } catch (e) { selectEmail(); }
+  });
+
+  /* 3D scene */
+  var stage = document.getElementById('stage');
+  var canvas = document.getElementById('scene');
+  if (typeof THREE === 'undefined') { stage.classList.add('no-gl'); return; }
+  var renderer;
+  try { renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true }); }
+  catch (e) { stage.classList.add('no-gl'); return; }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+  var ACCENT = 0x6cc6ff, RING = 0x2a3c4b, DUST = 0x5d7384, HOT = 0xffffff;
+  var scene = new THREE.Scene();
+  var camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+  camera.position.set(0, 0, 10.5);
+  var group = new THREE.Group();
+  scene.add(group);
+
+  /* core */
+  var core = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(1.3, 1),
+    new THREE.MeshBasicMaterial({ color: ACCENT, wireframe: true, transparent: true, opacity: 0.5 })
+  );
+  var inner = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(0.62, 0),
+    new THREE.MeshBasicMaterial({ color: ACCENT, wireframe: true, transparent: true, opacity: 0.95 })
+  );
+  group.add(core); group.add(inner);
+
+  /* dust */
+  var N = 520, pos = new Float32Array(N * 3);
+  for (var i = 0; i < N; i++) {
+    var r = 3 + Math.random() * 4.2, th = Math.random() * Math.PI * 2, ph = Math.acos(2 * Math.random() - 1);
+    pos[i * 3] = r * Math.sin(ph) * Math.cos(th);
+    pos[i * 3 + 1] = r * Math.sin(ph) * Math.sin(th);
+    pos[i * 3 + 2] = r * Math.cos(ph);
+  }
+  var dustGeo = new THREE.BufferGeometry();
+  dustGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  var dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: DUST, size: 0.035, transparent: true, opacity: 0.8 }));
+  group.add(dust);
+
+  /* orbiting project nodes */
+  var defs = [
+    { name: 'Shopora',       target: 'p-shopora',  r: 2.5, tiltX: 0.35, tiltZ: 0.15, speed: 0.42, phase: 0.2 },
+    { name: 'Habit Tracker', target: 'p-habit',    r: 3.2, tiltX: -0.55, tiltZ: 0.4, speed: 0.31, phase: 2.0 },
+    { name: 'OpenClip',      target: 'p-openclip', r: 3.9, tiltX: 0.9, tiltZ: -0.3, speed: 0.24, phase: 3.9 },
+    { name: 'Ask my notes',  target: 'p-notes',    r: 4.6, tiltX: -0.2, tiltZ: -0.6, speed: 0.18, phase: 5.2 }
+  ];
+  var nodes = defs.map(function (d, idx) {
+    var pivot = new THREE.Group();
+    pivot.rotation.x = d.tiltX; pivot.rotation.z = d.tiltZ;
+    var pts = [];
+    for (var k = 0; k <= 96; k++) { var a = k / 96 * Math.PI * 2; pts.push(new THREE.Vector3(Math.cos(a) * d.r, 0, Math.sin(a) * d.r)); }
+    var ring = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: RING, transparent: true, opacity: 0.8 }));
+    var mesh = new THREE.Mesh(new THREE.SphereGeometry(0.13, 20, 20), new THREE.MeshBasicMaterial({ color: ACCENT }));
+    pivot.add(ring); pivot.add(mesh); group.add(pivot);
+
+    var label = document.createElement('button');
+    label.type = 'button'; label.className = 'node-label'; label.textContent = d.name;
+    label.setAttribute('aria-label', 'Go to project ' + d.name);
+    stage.appendChild(label);
+    label.addEventListener('click', function () {
+      var el = document.getElementById(d.target);
+      el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+      el.classList.add('flash');
+      setTimeout(function () { el.classList.remove('flash'); }, 1600);
+    });
+    label.addEventListener('mouseenter', function () { setActive(idx); });
+    label.addEventListener('mouseleave', function () { setActive(-1); });
+    label.addEventListener('focus', function () { setActive(idx); });
+    label.addEventListener('blur', function () { setActive(-1); });
+    return { def: d, mesh: mesh, label: label, angle: d.phase };
+  });
+
+  var active = -1;
+  function setActive(i) {
+    active = i;
+    nodes.forEach(function (n, j) {
+      var on = j === i;
+      n.mesh.scale.setScalar(on ? 2 : 1);
+      n.mesh.material.color.setHex(on ? HOT : ACCENT);
+      n.label.classList.toggle('on', on);
+      articles[j].classList.toggle('on', on);
+    });
+    if (reduce) render();
+  }
+  articles.forEach(function (a, i) {
+    a.addEventListener('mouseenter', function () { setActive(i); });
+    a.addEventListener('mouseleave', function () { setActive(-1); });
+  });
+
+  /* pointer tilt */
+  var tx = 0.35, ty = 0;
+  stage.addEventListener('pointermove', function (e) {
+    var b = stage.getBoundingClientRect();
+    ty = ((e.clientX - b.left) / b.width - 0.5) * 0.9;
+    tx = 0.35 + ((e.clientY - b.top) / b.height - 0.5) * 0.6;
+    if (reduce) render();
+  });
+  stage.addEventListener('pointerleave', function () { tx = 0.35; ty = 0; if (reduce) render(); });
+  group.rotation.x = tx;
+
+  var w = 1, h = 1, v = new THREE.Vector3();
+  function size() {
+    w = stage.clientWidth; h = stage.clientHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.position.z = w / h < 1 ? 12.5 : 10.5;
+    camera.updateProjectionMatrix();
+    render();
+  }
+
+  function render() {
+    group.rotation.x += (tx - group.rotation.x) * (reduce ? 1 : 0.06);
+    group.rotation.y += (ty - group.rotation.y) * (reduce ? 1 : 0.06);
+    renderer.render(scene, camera);
+    group.updateMatrixWorld(true);
+    nodes.forEach(function (n) {
+      n.mesh.position.set(Math.cos(n.angle) * n.def.r, 0, Math.sin(n.angle) * n.def.r);
+      n.mesh.updateMatrixWorld(true);
+      n.mesh.getWorldPosition(v);
+      var dist = v.distanceTo(camera.position);
+      v.project(camera);
+      var x = (v.x * 0.5 + 0.5) * w, y = (-v.y * 0.5 + 0.5) * h;
+      n.label.style.transform = 'translate(' + (x + 10).toFixed(1) + 'px,' + (y - 10).toFixed(1) + 'px)';
+      n.label.style.opacity = Math.max(0.35, Math.min(1, 1.25 - (dist - 6) / 9)).toFixed(2);
+    });
+  }
+
+  var last = 0, running = false;
+  function loop(t) {
+    if (!running) return;
+    var dt = Math.min((t - last) / 1000, 0.05); last = t;
+    core.rotation.y += dt * 0.25; core.rotation.x += dt * 0.08;
+    inner.rotation.y -= dt * 0.5; inner.rotation.z += dt * 0.2;
+    dust.rotation.y += dt * 0.02;
+    nodes.forEach(function (n) { n.angle += dt * n.def.speed; });
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  size();
+  if ('ResizeObserver' in window) new ResizeObserver(size).observe(stage);
+  else window.addEventListener('resize', size);
+
+  if (!reduce && 'IntersectionObserver' in window) {
+    new IntersectionObserver(function (es) {
+      var vis = es[0].isIntersecting;
+      if (vis && !running) { running = true; last = performance.now(); requestAnimationFrame(loop); }
+      else if (!vis) running = false;
+    }).observe(stage);
+  } else if (!reduce) {
+    running = true; last = performance.now(); requestAnimationFrame(loop);
+  }
+})();
+</script>
+
+</html>
